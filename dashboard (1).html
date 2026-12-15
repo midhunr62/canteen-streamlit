@@ -1,0 +1,90 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<title>Canteen prep board</title>
+<meta name="claude:search" content="A canteen food waste planner. Choose the service day and event status to see recommended prep quantities, ranges and expected waste cost per menu item, edit costs and override amounts. Uses synthetic demand data.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+:root{--bg:#f3f5f4;--card:#fff;--ink:#14231c;--mute:#607069;--acc:#0f7a57;--hot:#e8930c;--bad:#c8463d;--line:#dde4e0;--side:#0d2b20;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0c1411;--card:#15201b;--ink:#e6efea;--mute:#94a89e;--acc:#4cc495;--line:#27382f;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#0c1411;--card:#15201b;--ink:#e6efea;--mute:#94a89e;--acc:#4cc495;--line:#27382f;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 system-ui,sans-serif;display:grid;grid-template-columns:210px minmax(0,1fr);min-height:100vh}
+nav{background:var(--side);color:#fff;padding:22px 14px}nav b{display:block;font-size:19px;margin:0 8px 22px}
+nav a{display:block;color:#b9d3c8;text-decoration:none;padding:10px 12px;border-radius:8px}nav a.on{background:#1b4a37;color:#fff}
+main{padding:24px}h1{margin:0 0 14px;font-size:24px}h2{font-size:15px;margin:0 0 10px}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:end}.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));margin:16px 0}
+.card,.item{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;color:var(--ink)}
+.card strong{display:block;font-size:26px}small,label{color:var(--mute)}label{display:grid;font-size:12px}
+input,select,button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 10px}button{cursor:pointer}
+#save{background:var(--acc);color:var(--card);border:0}:focus-visible{outline:2px solid var(--hot)}
+.item{text-align:left;transition:transform .15s}.item:hover{transform:translateY(-2px)}.item.on{border:2px solid var(--acc)}.item strong{display:block;font-size:34px;color:var(--acc)}
+.bar{height:6px;background:var(--line);border-radius:4px}.bar i{display:block;height:100%;background:var(--hot);border-radius:4px}
+svg{width:100%;height:auto;fill:var(--mute);font-size:11px}table{width:100%;border-collapse:collapse}td,th{padding:8px;border-bottom:1px solid var(--line);text-align:right}td:first-child,th:first-child{text-align:left}.scroll{overflow-x:auto}
+section{display:none}section.on{display:block}
+@media(max-width:700px){body{display:block}nav{display:flex;gap:4px;padding:8px;overflow-x:auto}nav b{display:none}main{padding:14px}}
+nav{position:sticky;top:0;height:100vh;background:linear-gradient(170deg,#0d2b20,#14503a)}nav a:hover{background:#ffffff14}nav button{margin:20px 8px;background:none;color:#fff;border-color:#ffffff44}
+.card{box-shadow:0 6px 20px #0001}#kpi .card{border-top:4px solid var(--hot)}h1{font-size:28px;letter-spacing:-.02em}
+.hb{display:grid;grid-template-columns:120px 1fr 50px;gap:10px;align-items:center;margin:10px 0}.hb .bar{height:14px}.bar i{transition:width .4s}
+td button{width:100%;border:0;font-weight:600}.chk{display:flex;gap:12px;align-items:center;font-size:16px;color:var(--ink);padding:12px;border-bottom:1px solid var(--line)}.chk input{width:20px;height:20px;accent-color:var(--acc)}.done span{text-decoration:line-through;opacity:.5}
+@media(max-width:700px){nav{height:auto;z-index:2}nav a{white-space:nowrap}nav button{margin:0}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body><nav><b>🍛 PrepWise</b><a href="#home">📊 Overview</a><a href="#plan">🍳 Prep plan</a><a href="#week">🗓️ Week planner</a><a href="#kitchen">✅ Kitchen list</a><a href="#ledger">📒 Ledger</a><a href="#accuracy">🎯 Accuracy</a><a href="#policies">💰 Policies</a><button id="theme">🌓 Theme</button></nav><main>
+<section id="home"><h1>Today in the kitchen</h1><p id="when"></p><p><small>Demo data: these figures come from synthetic sales, not real canteen records. Staff decide food safety.</small></p><div class="grid" id="kpi2"></div><div class="card"><h2>Units to prepare by item</h2><div id="bars"></div></div><p><a href="#plan"><button>Adjust the plan</button></a></p></section>
+<section id="week"><h1>Week planner</h1><div class="card scroll"><table id="wk"></table></div><p><small>Recommended units for the selected day type and event setting. Select a number to open that day.</small></p></section>
+<section id="kitchen"><h1>Kitchen list</h1><div class="card"><p id="prog"></p><div class="bar"><i id="pb"></i></div><div id="todo"></div><p><button id="copy">Copy list</button> <small id="cm"></small></p></div></section>
+<section id="ledger"><h1>Sales ledger</h1><div class="row"><input id="q" placeholder="Search date or item" aria-label="Search ledger"><label>Show<select id="f"><option value="">All rows<option value="1">Sold out only</select></label></div>
+<div class="card" style="margin:12px 0"><h2>Check a new entry</h2><div class="row"><label>Prepared<input type="number" id="a" min="0"></label><label>Sold<input type="number" id="b" min="0"></label><label>Leftover<input type="number" id="x" min="0"></label><b id="chk" aria-live="polite"></b></div></div>
+<div class="card scroll"><p id="count"></p><table id="log"></table></div></section>
+<section id="plan"><h1>Next service prep plan</h1>
+<div class="row"><label>Weekday<select id="w"><option value="0">Monday<option value="1">Tuesday<option value="2">Wednesday<option value="3">Thursday<option value="4">Friday</select></label>
+<label>Day type<select id="t"><option value="regular">Regular<option value="exam">Exam<option value="holiday_eve">Holiday eve</select></label>
+<label>Event planned<select id="e"><option value="0">No<option value="1">Yes</select></label><button id="save">Save prep plan</button><button id="reset">Clear overrides</button><small id="msg" aria-live="polite"></small></div>
+<div class="grid" id="kpi"></div><div class="grid" id="list"></div>
+<div class="card"><h2 id="title"></h2><p id="info"></p><div class="row"><label>Manager override<input type="range" id="o" min="0"></label><label>Unit cost ₹<input type="number" id="c" min="1"></label><label>Shortage penalty ₹<input type="number" id="p" min="0"></label></div>
+<div id="curve"></div><small>Green: waste cost. Red: lost sales. Orange: total. Dashed line: your quantity.</small></div></section>
+<section id="accuracy"><h1>Forecast accuracy</h1><div class="card"><label>Item<select id="h"></select></label><div id="line"></div><small>Orange: true demand. Grey: rolling average. Green: model. Synthetic holdout; hover points for values.</small><p id="mae"></p></div></section>
+<section id="policies"><h1>Policy costs on the holdout</h1><div class="card scroll"><table id="tab"></table></div><p><small>Last 14 synthetic service days, at the default costs.</small></p></section>
+</main><script>
+const DATA=Object.assign(__LIVE__,{"hold":{"chicken_biryani":[["2026-10-20",93,73.3,79.1],["2026-10-21",70,74.2,81.0],["2026-10-22",93,73.5,80.3],["2026-10-23",64,76.3,68.5],["2026-10-26",90,78.0,81.6],["2026-10-27",73,78.4,78.7],["2026-10-28",71,78.6,79.3],["2026-10-29",73,78.4,78.9],["2026-10-30",62,77.3,71.0],["2026-11-02",83,78.0,81.6],["2026-11-03",82,78.0,77.8],["2026-11-04",84,76.9,79.0],["2026-11-05",91,78.3,78.8],["2026-11-06",80,77.6,68.2]],"dosa":[["2026-10-20",66,64.5,67.4],["2026-10-21",88,64.2,67.7],["2026-10-22",63,64.6,66.4],["2026-10-23",62,64.0,56.6],["2026-10-26",78,64.1,69.6],["2026-10-27",63,64.1,67.6],["2026-10-28",45,63.5,67.7],["2026-10-29",52,62.7,67.7],["2026-10-30",83,61.3,57.4],["2026-11-02",56,63.1,69.7],["2026-11-03",80,61.7,69.2],["2026-11-04",67,63.0,67.4],["2026-11-05",85,62.3,67.7],["2026-11-06",68,64.0,56.9]],"idli":[["2026-10-20",91,80.3,81.4],["2026-10-21",69,80.6,82.4],["2026-10-22",87,78.6,84.4],["2026-10-23",81,80.1,69.7],["2026-10-26",80,81.5,83.3],["2026-10-27",78,80.6,81.1],["2026-10-28",101,80.2,83.7],["2026-10-29",114,80.0,82.7],["2026-10-30",91,80.8,74.8],["2026-11-02",89,82.7,91.0],["2026-11-03",97,84.4,84.3],["2026-11-04",102,85.0,83.5],["2026-11-05",89,87.3,83.6],["2026-11-06",73,87.3,70.7]],"samosa":[["2026-10-20",54,52.5,54.7],["2026-10-21",61,54.6,59.9],["2026-10-22",61,54.6,57.2],["2026-10-23",47,55.3,53.0],["2026-10-26",56,55.5,59.0],["2026-10-27",73,55.5,56.4],["2026-10-28",60,58.0,53.8],["2026-10-29",78,58.0,53.2],["2026-10-30",84,58.0,52.6],["2026-11-02",59,59.9,57.0],["2026-11-03",61,59.9,54.6],["2026-11-04",62,60.0,55.8],["2026-11-05",60,60.1,55.7],["2026-11-06",57,60.1,53.4]],"veg_meals":[["2026-10-20",119,119.3,120.0],["2026-10-21",128,120.2,127.3],["2026-10-22",118,120.2,126.8],["2026-10-23",79,118.5,106.2],["2026-10-26",129,117.3,120.2],["2026-10-27",138,117.3,117.2],["2026-10-28",129,120.7,127.4],["2026-10-29",144,120.3,127.0],["2026-10-30",128,123.0,107.2],["2026-11-02",118,123.0,124.7],["2026-11-03",106,123.0,121.6],["2026-11-04",133,121.7,127.6],["2026-11-05",116,122.2,126.9],["2026-11-06",87,123.3,107.2]]},"pol":{"rolling_baseline":{"waste_cost":8299,"lost_sales_cost":16737,"total":25036},"model_mean":{"waste_cost":7703,"lost_sales_cost":15163,"total":22866},"cost_aware":{"waste_cost":9779,"lost_sales_cost":11696,"total":21475}}}),D=DATA.items,$=i=>document.getElementById(i),R=n=>Math.round(n),name=k=>k.split('_').map(x=>x[0].toUpperCase()+x.slice(1)).join(' ');
+let sel='idli',st={};for(const k in D)st[k]={c:D[k].cost,p:D[k].pen,o:null};
+const quant=(a,q)=>{const p=(a.length-1)*q,l=Math.floor(p);return a[l]+((a[l+1]??a[l])-a[l])*(p-l)};
+const fc=k=>D[k].f[`${$('w').value}|${$('t').value}|${$('e').value}`],under=k=>Math.max(D[k].price-st[k].c,0)+st[k].p,clip=(k,n)=>Math.min(D[k].cap,Math.max(0,R(n)));
+const cost=(k,q)=>{let w=0,l=0;for(const r of D[k].res){const s=Math.max(fc(k)+r,0);w+=st[k].c*Math.max(q-s,0);l+=under(k)*Math.max(s-q,0)}return[w/D[k].res.length,l/D[k].res.length]};
+const auto=k=>clip(k,fc(k)+quant(D[k].res,under(k)/(under(k)+st[k].c))),qty=k=>st[k].o??auto(k);
+const path=(pts,col,x='')=>`<polyline fill="none" stroke="${col}" stroke-width="2.5" ${x} points="${pts.join(' ')}"/>`;
+function draw(){let W=0,L=0,U=0,cards='';for(const k in D){const q=qty(k),[w,l]=cost(k,q);W+=w;L+=l;U+=q;
+cards+=`<button class="item ${k===sel?'on':''}" data-k="${k}">${name(k)}<strong>${q}</strong><small>Forecast ${R(fc(k))}${st[k].o!==null?', overridden':''}</small><div class="bar"><i style="width:${q/D[k].cap*100}%"></i></div></button>`}
+$('list').innerHTML=cards;$('kpi').innerHTML=[['Units to prepare',U],['Expected waste','₹'+R(W)],['Expected lost sales','₹'+R(L)],['Total risk cost','₹'+R(W+L)]].map(a=>`<div class="card"><small>${a[0]}</small><strong>${a[1]}</strong></div>`).join('');
+const v=D[sel],q=qty(sel),f=fc(sel);$('title').textContent=name(sel)+': cost by quantity';
+$('info').textContent=`Recommended ${auto(sel)}. 80% demand range ${clip(sel,f+quant(v.res,.1))} to ${R(f+quant(v.res,.9))}. Shelf life ${v.life} h, safe max ${v.cap}.`;
+$('o').max=v.cap;$('o').value=q;for(const i of ['c','p'])if(document.activeElement!==$(i))$(i).value=st[sel][i];
+const pts=[];for(let n=0;n<=v.cap;n+=2){const[w,l]=cost(sel,n);pts.push([n,w,l,w+l])}
+const m=Math.max(...pts.map(a=>a[3])),X=n=>10+n/v.cap*580,Y=n=>180-n/m*165;
+extra();$('curve').innerHTML=`<svg viewBox="0 0 600 200">${['var(--acc)','var(--bad)','var(--hot)'].map((c,i)=>path(pts.map(a=>X(a[0])+','+Y(a[i+1])),c)).join('')}<line x1="${X(q)}" x2="${X(q)}" y1="10" y2="180" stroke="var(--ink)" stroke-dasharray="4"/><text x="10" y="196">0 units</text><text x="590" y="196" text-anchor="end">${v.cap} units</text></svg>`}
+const done=new Set();
+function extra(){$('kpi2').innerHTML=$('kpi').innerHTML;$('when').textContent=['w','t','e'].map(i=>$(i).selectedOptions[0].text).map((v,i)=>['','Day type: ','Event: '][i]+v).join(' · ');
+const ks=Object.keys(D);$('bars').innerHTML=ks.map(k=>`<div class="hb"><span>${name(k)}</span><div class="bar"><i style="width:${qty(k)/D[k].cap*100}%"></i></div><b>${qty(k)}</b></div>`).join('');
+const w=$('w').value;$('wk').innerHTML='<tr><th>Item<th>Mon<th>Tue<th>Wed<th>Thu<th>Fri'+ks.map(k=>`<tr><td>${name(k)}`+[0,1,2,3,4].map(d=>{$('w').value=d;const n=auto(k);return`<td><button data-d="${d}" data-i="${k}" style="background:color-mix(in srgb,var(--acc) ${R(n/D[k].cap*50)}%,var(--card))">${n}</button>`}).join('')).join('');$('w').value=w;
+$('todo').innerHTML=ks.map(k=>`<label class="chk ${done.has(k)?'done':''}"><input type="checkbox" data-t="${k}" ${done.has(k)?'checked':''}><span>${name(k)}: ${qty(k)} units</span></label>`).join('');
+$('prog').textContent=`${done.size} of ${ks.length} items prepared`;$('pb').style.width=done.size/ks.length*100+'%'}
+function ledger(){const q=$('q').value.toLowerCase().replace(' ','_'),r=DATA.log.filter(x=>(x[0]+x[1]).includes(q)&&(!$('f').value||x[5])).reverse();$('count').textContent=`${r.length} rows (synthetic), newest first, showing up to 40`;
+$('log').innerHTML='<tr><th>Date<th>Item<th>Prepared<th>Sold<th>Left<th>Status'+r.slice(0,40).map(x=>`<tr><td>${x[0]}<td>${name(x[1])}<td>${x[2]}<td>${x[3]}<td>${x[4]}<td>${x[5]?'⚠️ Sold out':'OK'}`).join('')}
+$('q').oninput=$('f').onchange=ledger;
+$('a').oninput=$('b').oninput=$('x').oninput=()=>{const[a,b,x]=['a','b','x'].map(i=>$(i).value);$('chk').textContent=a&&b&&x?(+a!==+b+ +x?'❌ Does not reconcile':+x===0?'⚠️ Sold out: true demand may be higher':'✅ Reconciled'):''};
+$('wk').onclick=e=>{const b=e.target.closest('[data-d]');if(b){$('w').value=b.dataset.d;sel=b.dataset.i;draw();go('plan')}};
+$('todo').onchange=e=>{const k=e.target.dataset.t;e.target.checked?done.add(k):done.delete(k);extra()};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(Object.keys(D).map(k=>`${name(k)}: ${qty(k)}`).join('\n'));$('cm').textContent='List copied.'}catch{$('cm').textContent='Copying is blocked here.'}};
+$('theme').onclick=()=>{const r=document.documentElement,dark=r.dataset.theme?r.dataset.theme==='dark':matchMedia('(prefers-color-scheme:dark)').matches;r.dataset.theme=dark?'light':'dark'};
+function acc(){const a=DATA.hold[$('h').value],m=Math.max(...a.flatMap(r=>r.slice(1))),lo=Math.min(...a.flatMap(r=>r.slice(1))),X=i=>20+i*560/(a.length-1),Y=n=>190-(n-lo)/(m-lo)*170,mae=i=>(a.reduce((s,r)=>s+Math.abs(r[i]-r[1]),0)/a.length).toFixed(1);
+$('line').innerHTML=`<svg viewBox="0 0 600 215">${[['var(--hot)',1],['var(--mute)',2],['var(--acc)',3]].map(([c,i])=>path(a.map((r,n)=>X(n)+','+Y(r[i])),c)+a.map((r,n)=>`<circle cx="${X(n)}" cy="${Y(r[i])}" r="4" fill="${c}"><title>${r[0]}: ${r[i]}</title></circle>`).join('')).join('')}<text x="20" y="212">${a[0][0]}</text><text x="580" y="212" text-anchor="end">${a.at(-1)[0]}</text></svg>`;
+$('mae').textContent=`Average error: rolling average ${mae(2)} units, model ${mae(3)} units.`}
+$('h').innerHTML=Object.keys(D).map(k=>`<option value="${k}">${name(k)}`).join('');$('h').onchange=acc;
+const names={rolling_baseline:'Rolling average',model_mean:'Model forecast',cost_aware:'Cost-aware'};
+$('tab').innerHTML='<tr><th>Policy<th>Waste<th>Lost sales<th>Total'+Object.entries(DATA.pol).map(([k,v])=>`<tr><td>${names[k]}<td>₹${R(v.waste_cost)}<td>₹${R(v.lost_sales_cost)}<td><b>₹${R(v.total)}</b>`).join('');
+function route(){const h=['plan','week','kitchen','ledger','accuracy','policies'].includes(view)?view:'home';document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id===h));document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+h))}
+$('list').onclick=e=>{const b=e.target.closest('[data-k]');if(b){sel=b.dataset.k;draw()}};
+$('o').oninput=()=>{st[sel].o=+$('o').value;draw()};$('c').oninput=()=>{st[sel].c=Math.max(1,+$('c').value||D[sel].cost);draw()};$('p').oninput=()=>{st[sel].p=Math.max(0,+$('p').value||0);draw()};
+for(const i of ['w','t','e'])$(i).onchange=()=>{$('msg').textContent='';draw()};
+$('reset').onclick=()=>{for(const k in st)st[k].o=null;draw()};
+$('save').onclick=()=>{try{localStorage.setItem('plan2',JSON.stringify({st,day:['w','t','e'].map(i=>$(i).value)}));$('msg').textContent='Prep plan saved in this browser.'}catch{$('msg').textContent='This browser blocked saving.'}};
+try{const s=JSON.parse(localStorage.getItem('plan2'));if(s){Object.assign(st,s.st);['w','t','e'].forEach((i,n)=>$(i).value=s.day[n])}}catch{}
+var view='home';function go(v){view=v;route();scrollTo(0,0)}document.addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');if(a){e.preventDefault();go(a.getAttribute('href').slice(1))}});route();draw();acc();ledger();
+</script></body></html>
